@@ -94,7 +94,7 @@ h1.tile{font-size:min(3.35vw,6vh)}
 <dialog id="panel"><form id="form"><h2>Вопросы и управление</h2><p>На телефоне — кнопка «Далее» или касание вопроса. Enter — следующий шаг: вопрос, ответ персонажа, результат, следующий вопрос. Все 6 вопросов идут по порядку. Пробел и → также переключают шаги. ← — назад. F — полный экран. M — весь звук. P — фоновая музыка. T — звонок Ане (вопрос про мандарин): набор номера, два коротких гудка, затем 30 секунд разговора. Пока идёт соединение, Enter ждёт. Повторное T отменяет звонок. V — помощь зала. Звонок и голосование можно включать отдельно, они не задерживают переход по Enter. E — открыть вопросы.</p><div id="fields"></div><button>Сохранить</button><button type="button" onclick="panel.close()">Отмена</button></form></dialog>
 <script>
 const rounds=[
- {title:'Отборочный тур',player:'Максим',answer:1},
+ {title:'Отборочный тур',player:'Ангелина',answer:1},
  {title:'100 ₽',player:'Полина',answer:1},
  {title:'1 000 ₽',player:'Полина',answer:1},
  {title:'10 000 ₽',player:'Полина',answer:0},
@@ -259,7 +259,7 @@ function draw(){
   d.className='row'
   b.tabIndex=-1;b.style.pointerEvents='none';b.className='tile choice '+(show&&i===data[q][5]?'right':i===pick?show?'wrong':'selected':'')
   if(q===0){
-   b.textContent=i===data[q][5]?'Правильный ответ — '+data[q][i+1]:'Ответ Максима — '+data[q][i+1]
+   b.textContent=i===data[q][5]?'Правильный ответ — '+data[q][i+1]:'Ответ Ангелины — '+data[q][i+1]
    d.style.visibility=(show&&(i===pick||i===data[q][5]))||(!show&&i===pick)?'visible':'hidden'
    b.disabled=true
   }else{
