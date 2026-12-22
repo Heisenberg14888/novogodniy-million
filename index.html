@@ -44,6 +44,18 @@ h1.tile{font-size:min(3.35vw,6vh)}
 #round,footer{font-size:clamp(17px,1.58vw,32px)}
 #player{font-size:clamp(24px,2.85vw,55px)}
 @media(max-width:750px){.tile{font-size:clamp(20px,5.6vw,27px)}h1.tile{font-size:clamp(24px,6.2vw,33px)}footer{font-size:16px}}
+
+#mobileControls{display:none}
+@media(pointer:coarse),(max-width:750px){
+ main{padding-bottom:calc(84px + env(safe-area-inset-bottom));touch-action:manipulation}
+ #mobileControls{display:flex;position:fixed;z-index:10;bottom:max(10px,env(safe-area-inset-bottom));left:3.5%;gap:10px;width:93%;margin:0;padding:5px 0;background:#03061dec}
+ #mobileControls button{flex:1;min-height:50px;padding:10px 14px;border:1px solid #9aadd6;border-radius:6px;background:#0a1238;color:#ffe1a0;font-family:Studio,sans-serif;font-size:22px;line-height:1.1;touch-action:manipulation}
+ #mobileControls button:disabled{opacity:.65}
+ footer{min-height:26px;width:93%;display:flex;align-items:center;justify-content:center}
+ #hint{position:fixed;z-index:10;bottom:78px;left:3.5%;width:93%;padding:4px;background:#03061ded;font-size:20px;text-align:center}
+ .tile:disabled{opacity:1;-webkit-text-fill-color:currentColor}
+}
+@media(max-width:750px) and (orientation:landscape){#seal{width:24vh}header{margin:6px auto}#board{grid-template-columns:repeat(2,minmax(0,1fr))}.tile{font-size:20px}h1.tile{font-size:25px}#mobileControls{margin:8px auto}}
 </style>
 <main>
 <header><div><span id="round"></span><span id="player"></span></div><nav>
@@ -78,8 +90,8 @@ h1.tile{font-size:min(3.35vw,6vh)}
 <use href="#word" fill="url(#typeMetal)" stroke="white" stroke-width=".45"/>
 </svg>
 <section id="board" aria-live="polite"></section><div id="end" hidden>С Новым годом!</div>
-<footer><button id="back" hidden aria-hidden="true" tabindex="-1">← Назад</button><span id="hint"></span><button id="next" hidden aria-hidden="true" tabindex="-1"></button></footer></main>
-<dialog id="panel"><form id="form"><h2>Вопросы и управление</h2><p>Enter — следующий шаг: вопрос, ответ персонажа, результат, следующий вопрос. Все 6 вопросов идут по порядку. Пробел и → также переключают шаги. ← — назад. F — полный экран. M — весь звук. P — фоновая музыка. T — звонок Ане (вопрос про мандарин): набор номера, два коротких гудка, затем 30 секунд разговора. Пока идёт соединение, Enter ждёт. Повторное T отменяет звонок. V — помощь зала. Звонок и голосование можно включать отдельно, они не задерживают переход по Enter. E — открыть вопросы.</p><div id="fields"></div><button>Сохранить</button><button type="button" onclick="panel.close()">Отмена</button></form></dialog>
+<footer><button id="back" hidden aria-hidden="true" tabindex="-1">← Назад</button><span id="hint"></span><button id="next" hidden aria-hidden="true" tabindex="-1"></button></footer><div id="mobileControls"><button id="mobilePhone" hidden>Звонок Ане</button><button id="mobileNext">Далее →</button></div></main>
+<dialog id="panel"><form id="form"><h2>Вопросы и управление</h2><p>На телефоне — кнопка «Далее» или касание вопроса. Enter — следующий шаг: вопрос, ответ персонажа, результат, следующий вопрос. Все 6 вопросов идут по порядку. Пробел и → также переключают шаги. ← — назад. F — полный экран. M — весь звук. P — фоновая музыка. T — звонок Ане (вопрос про мандарин): набор номера, два коротких гудка, затем 30 секунд разговора. Пока идёт соединение, Enter ждёт. Повторное T отменяет звонок. V — помощь зала. Звонок и голосование можно включать отдельно, они не задерживают переход по Enter. E — открыть вопросы.</p><div id="fields"></div><button>Сохранить</button><button type="button" onclick="panel.close()">Отмена</button></form></dialog>
 <script>
 const rounds=[
  {title:'Отборочный тур',player:'Максим',answer:1},
@@ -105,7 +117,15 @@ function stopCall(){
  clearInterval(callTimer);callTimer=null
  if(wasCalling)score.stopPhone()
 }
+function updateMobileControls(){
+ const connecting=callPhase==='dialing'||callPhase==='ringing'
+ mobileNext.disabled=connecting
+ mobileNext.textContent=connecting?'Соединение…':q===data.length?'Сначала ↻':show?(q===data.length-1?'Завершить →':'Далее →'):pick<0?'Ответ →':'Результат →'
+ mobilePhone.hidden=q!==3||pick>=0||show
+ mobilePhone.textContent=callPhase==='idle'?'Звонок Ане':'Отменить звонок'
+}
 function updateHint(){
+ updateMobileControls()
  hint.textContent=callPhase==='dialing'?'Набираем номер Ани…':callPhase==='ringing'?'Идёт вызов…':callDeadline?'Аня на линии · '+Math.max(0,Math.ceil((callDeadline-Date.now())/1000))+' сек.':voting?'Зал, голосуем!':''
 }
 async function phone(){
@@ -265,6 +285,8 @@ function advance(){
  else{save();stopCall();q++;show=false;pick=-1;called=false;polled=false;cue=q===data.length?null:'intro'}
  voting=false;draw();score.sync(cue)
 }
+mobileNext.onclick=advance
+mobilePhone.onclick=phone
 next.onclick=advance
 back.onclick=()=>{
  if(historyList.length){
@@ -285,6 +307,11 @@ full.onclick=()=>{
 edit.onclick=()=>{stopCall();updateHint();score.quiet();fields.replaceChildren();data.forEach((a,j)=>{let h=document.createElement('h3');h.textContent=rounds[j].title+' · '+rounds[j].player;fields.append(h);a.slice(0,5).forEach((v,i)=>{let x=document.createElement('input');x.value=v;x.required=!(j===0&&i>2);fields.append(i?letters[i-1]:'?',x,document.createElement('br'))});let s=document.createElement('select');for(let l of (j===0?'AB':letters))s.add(new Option(l));s.selectedIndex=a[5];fields.append('Верный ответ ',s)});panel.showModal()}
 form.onsubmit=e=>{e.preventDefault();data=data.map((a,j)=>a.map((v,i)=>i===5?form.elements[j*6+i].selectedIndex:form.elements[j*6+i].value));try{localStorage.millionFullScriptV1=JSON.stringify(data)}catch{}panel.close();draw()}
 
+document.querySelector('main').addEventListener('click',e=>{
+ if(!matchMedia('(pointer:coarse)').matches||panel.open)return
+ if(e.target.closest('nav,button,dialog,footer,#mobileControls,header'))return
+ advance()
+})
 onkeydown=e=>{
  if(panel.open||e.ctrlKey||e.altKey||e.metaKey||e.isComposing)return
  const k=e.code||e.key
