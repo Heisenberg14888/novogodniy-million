@@ -56,6 +56,10 @@ h1.tile{font-size:min(3.35vw,6vh)}
  .tile:disabled{opacity:1;-webkit-text-fill-color:currentColor}
 }
 @media(max-width:750px) and (orientation:landscape){#seal{width:24vh}header{margin:6px auto}#board{grid-template-columns:repeat(2,minmax(0,1fr))}.tile{font-size:20px}h1.tile{font-size:25px}#mobileControls{margin:8px auto}}
+
+main.intro{justify-content:center;align-items:center;padding:0;cursor:pointer}
+main.intro #seal{width:min(72vh,83vw);margin:0}
+main.intro header,main.intro footer,main.intro #mobileControls{display:none!important}
 </style>
 <main>
 <header><div><span id="round"></span><span id="player"></span></div><nav>
@@ -91,7 +95,7 @@ h1.tile{font-size:min(3.35vw,6vh)}
 </svg>
 <section id="board" aria-live="polite"></section><div id="end" hidden>С Новым годом!</div>
 <footer><button id="back" hidden aria-hidden="true" tabindex="-1">← Назад</button><span id="hint"></span><button id="next" hidden aria-hidden="true" tabindex="-1"></button></footer><div id="mobileControls"><button id="mobilePhone" hidden>Звонок Ане</button><button id="mobileNext">Далее →</button></div></main>
-<dialog id="panel"><form id="form"><h2>Вопросы и управление</h2><p>На телефоне — кнопка «Далее» или касание вопроса. Enter — следующий шаг: вопрос, ответ персонажа, результат, следующий вопрос. Все 6 вопросов идут по порядку. Пробел и → также переключают шаги. ← — назад. F — полный экран. M — весь звук. P — фоновая музыка. T — звонок Ане (вопрос про мандарин): набор номера, два коротких гудка, затем 30 секунд разговора. Пока идёт соединение, Enter ждёт. Повторное T отменяет звонок. V — помощь зала. Звонок и голосование можно включать отдельно, они не задерживают переход по Enter. E — открыть вопросы.</p><div id="fields"></div><button>Сохранить</button><button type="button" onclick="panel.close()">Отмена</button></form></dialog>
+<dialog id="panel"><form id="form"><h2>Вопросы и управление</h2><p>На телефоне — кнопка «Далее» или касание вопроса. Первый экран — логотип. Enter или касание запускает вопросы. Enter — следующий шаг: вопрос, ответ персонажа, результат, следующий вопрос. Все 6 вопросов идут по порядку. Пробел и → также переключают шаги. ← — назад. F — полный экран. M — весь звук. P — фоновая музыка. T — звонок Ане (вопрос про мандарин): набор номера, два коротких гудка, затем 30 секунд разговора. Пока идёт соединение, Enter ждёт. Повторное T отменяет звонок. V — помощь зала. Звонок и голосование можно включать отдельно, они не задерживают переход по Enter. E — открыть вопросы.</p><div id="fields"></div><button>Сохранить</button><button type="button" onclick="panel.close()">Отмена</button></form></dialog>
 <script>
 const rounds=[
  {title:'Отборочный тур',player:'Ангелина',answer:1},
@@ -107,7 +111,7 @@ try{
  if(Array.isArray(saved)&&saved.length===rounds.length&&saved.every((a,i)=>Array.isArray(a)&&a.length===6&&a.slice(0,5).every(v=>typeof v==='string')&&a[0].trim()&&a.slice(1,i===0?3:5).every(v=>v.trim())&&Number.isInteger(a[5])&&a[5]>=0&&a[5]<(i===0?2:4)))data=saved
 }catch{}
 if(data[0][0]==='Сколько будет дважды два?')data[0][0]='Сколько будет корень из 16?'
-let q=0,pick=-1,show=false,voting=false,historyList=[],ctx,letters='ABCD'
+let q=-1,pick=-1,show=false,voting=false,historyList=[],ctx,letters='ABCD'
 
 let called=false,polled=false,callDeadline=0,callTimer=null
 let callPhase='idle',callToken=0
@@ -118,6 +122,7 @@ function stopCall(){
  if(wasCalling)score.stopPhone()
 }
 function updateMobileControls(){
+ mobileControls.hidden=q<0
  const connecting=callPhase==='dialing'||callPhase==='ringing'
  mobileNext.disabled=connecting
  mobileNext.textContent=connecting?'Соединение…':q===data.length?'Сначала ↻':show?(q===data.length-1?'Завершить →':'Далее →'):pick<0?'Ответ →':'Результат →'
@@ -202,7 +207,7 @@ const score=(()=>{
   }
  }
  function bed(){
-  const name=enabled&&music&&!show&&callPhase==='idle'&&q<data.length&&!panel.open?(pick>=0?'lock':q===data.length-1?'finalBed':'bed'):null
+  const name=enabled&&music&&!show&&callPhase==='idle'&&q>=0&&q<data.length&&!panel.open?(pick>=0?'lock':q===data.length-1?'finalBed':'bed'):null
   play('bg',name,name==='lock'?.56:.49)
  }
  function status(){
@@ -243,7 +248,14 @@ const score=(()=>{
 })()
 
 function draw(){
- const ended=q===data.length
+ const intro=q<0,ended=q===data.length
+ document.querySelector('main').classList.toggle('intro',intro)
+ seal.toggleAttribute('hidden',!intro)
+ if(intro){
+  board.hidden=true;end.hidden=true;mobileControls.hidden=true
+  round.textContent='';player.textContent='';hint.textContent=''
+  return
+ }
  round.textContent=ended?'':rounds[q].title+' · '+(q+1)+'/'+data.length
  player.textContent=rounds[q]?.player||''
  board.hidden=ended;end.hidden=!ended;vote.disabled=ended||show
@@ -271,14 +283,15 @@ function draw(){
 }
 function save(){historyList.push([q,pick,show,voting,called,polled])}
 function choose(i,confirmAgain=true){
- if(show||q===data.length||i<0||i>(q===0?1:3))return
+ if(show||q<0||q===data.length||i<0||i>(q===0?1:3))return
  if(i===pick){if(confirmAgain)advance();return}
  save();stopCall();pick=i;voting=false;draw();score.sync('select')
 }
 function advance(){
  if(callPhase==='dialing'||callPhase==='ringing')return
+ if(q<0){save();q=0;draw();score.sync('intro');return}
  let cue=null
- if(q===data.length){q=0;historyList=[];called=false;polled=false}
+ if(q===data.length){q=-1;historyList=[];called=false;polled=false}
  else if(pick<0){
   return choose(rounds[q].answer)
  }else if(!show){save();stopCall();show=true;cue=pick===data[q][5]?'right':'wrong'}
@@ -295,7 +308,7 @@ back.onclick=()=>{
  }
 }
 vote.onclick=()=>{
- if(q>=data.length||show)return
+ if(q<0||q>=data.length||show)return
  save();polled=true;stopCall();voting=!voting;draw();score.sync(voting?'vote':null)
 }
 sound.onclick=score.toggle
